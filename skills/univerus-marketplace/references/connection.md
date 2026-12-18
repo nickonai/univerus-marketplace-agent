@@ -4,11 +4,16 @@
 
 ## MCP и OAuth
 
-Клиентский endpoint: `https://univerus.ai/api/mcp/marketplace` (для другого стенда используй его доверенный origin). Транспорт Streamable HTTP. Четыре инструмента: `account_access`, `marketplace_categories`, `marketplace_orders(filters)`, `marketplace_order(order_id)`. Клиент должен поддерживать OAuth discovery, DCR public client и Authorization Code с PKCE S256; scope `marketplace:read`. Вход и явное согласие проходят на сайте Универус. Не обменивай коды и токены вручную в чате.
+Два адреса (для другого стенда используй его доверенный origin), транспорт Streamable HTTP:
 
-Обновлением токенов занимается клиент. По текущему контракту access token действует 15 минут, подключение — до 30 дней от авторизации; затем нужен повторный вход. Потеря продуктового доступа или отзыв подключения закрывают чтение. Отозвать подключение можно в настройках аккаунта («API и агенты», API управления `/api/account/connections`).
+- `https://univerus.ai/api/mcp/marketplace` — только биржа, единственная область `marketplace:read`. Пять инструментов: `account_access`, `account_guide(area)`, `marketplace_categories`, `marketplace_orders(filters)`, `marketplace_order(order_id)`.
+- `https://univerus.ai/api/mcp` — общий MCP аккаунта: те же инструменты биржи и другие разделы, если пользователь их разрешил (например, `ai_*` — нейросети за токены аккаунта). Этот адрес показывают «Настройки → API и агенты». Помощник по заказам вызывает только `account_access`, `account_guide` и `marketplace_*`.
 
-Общий `/api/mcp` также принимает персональный ключ в заголовке `Authorization: Bearer …`, если клиент поддерживает безопасную настройку заголовков. Для пользователя биржи предпочтителен отдельный endpoint с OAuth.
+`account_access` возвращает `available_scopes` и `areas`: для каждого открытого раздела — его инструменты, пути HTTP и руководство (`guide_uri`, `guide_path`). Руководство биржи: `account_guide` с `area: "marketplace"` или HTTP `/api/v1/account/guides/marketplace`. Клиент должен поддерживать OAuth discovery, DCR public client и Authorization Code с PKCE S256; для биржи нужна область `marketplace:read`. Вход и явное согласие проходят на сайте Универус. Не обменивай коды и токены вручную в чате.
+
+Обновлением токенов занимается клиент. По текущему контракту access token действует 15 минут, refresh token меняется при каждом обновлении, подключение — до 30 дней от авторизации без продления; затем нужен повторный вход. Повтор уже использованного refresh token отзывает подключение. Потеря продуктового доступа или отзыв подключения закрывают чтение. Отозвать подключение или изменить его разрешения можно в настройках аккаунта («API и агенты»).
+
+Оба адреса принимают OAuth. Общий `/api/mcp` также принимает персональный ключ в заголовке `Authorization: Bearer …`, если клиент поддерживает безопасную настройку заголовков.
 
 ## HTTP и локальный скрипт
 
@@ -43,7 +48,7 @@ HTTP GET: `/api/v1/account/access`, `/api/v1/marketplace/categories`, `/api/v1/m
 
 Пример MCP: `{"filters":{"search":"дизайн","date_field":"discovered","sort":"newest","page":1,"per_page":20}}`. Для карточки: `{"order_id":"<uuid>"}`. Сверяй фактическую схему инструмента, не передавай поля CLI в MCP. Неизвестные поля отклоняются.
 
-Список: `items`, `total`, `page`, `per_page`, `total_pages`; пустой список сохраняет метаданные. Карточка: `id`, `normalized_text` (полный текст), `summary`, `contact_name`, `contact_url`, `source_url`, `message_date`, `created_at`, `category`. `created_at` соответствует первому сохранению, `message_date` может отсутствовать. Отдельного структурированного бюджета и признака вакансии в этом ответе нет. Чтение не запускает сбор источников и не гарантирует полноту внешних сообщений.
+Список: `items`, `total`, `page`, `per_page`, `total_pages`; пустой список сохраняет метаданные. Категория: `id`, `slug`, `name`, `description`. Карточка: `id`, `normalized_text` (полный текст), `summary`, `contact_name`, `contact_url`, `source_url`, `message_date`, `created_at`, `category`. `created_at` соответствует первому сохранению, `message_date` может отсутствовать. Отдельного структурированного бюджета и признака вакансии в этом ответе нет. Чтение не запускает сбор источников и не гарантирует полноту внешних сообщений.
 
 ## Отказы
 
